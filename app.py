@@ -148,6 +148,35 @@ if st.session_state.df is not None: #Nếu đã có df thì mới thực hiện
                     reply = response.choices[0].message.content
                     st.markdown(reply)
 
+                    #Try to excute any code 
+                    if "```python" in reply: #Nếu tồn tại code Python trong response
+                        code_block = reply.split("```python")
+                        for i in range(1, len(code_block)):
+                            code = code_block[i].split("```")[0]
+                            try: 
+                                #Create figure for potential plots
+                                plt.figure(figsize=(10,6))
+
+                                #Execute code in controlled environment
+                                exec_globals = {
+                                    "df": df,
+                                    "pd": pd,
+                                    "plt": plt,
+                                    "sns": sns,
+                                    "st": st
+                                }
+
+                                exec(code.strip(), exec_globals)
+
+                                #Display plot if created
+                                fig = plt.gcf()
+                                if fig.get_axes():
+                                    st.pyplot(fig)
+                                    plt.close()
+                            except Exception as e:
+                                st.error(f"Error executing code: {str(e)}")
+                                st.code(code, language='python')
+                                st.info('You can fix!')
                     # Save assistant respones to history
                     st.session_state.messages.append({"role": "assistant", "content": reply})
 
